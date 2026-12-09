@@ -1,8 +1,11 @@
 AUGMENTATION: True
-IMAGE_SIZE: [224, 224, 3] # as per VGG model
+IMAGE_SIZE: [224, 224, 3] # as per VGG16
 BATCH_SIZE: 16
 INCLUDE_TOP: False
-EPOCHS: 1
+EPOCHS: 10
 CLASSES: 2
-WEIGHT: imagenet
+WEIGHTS: imagenet
 LEARNING_RATE: 0.01
+TEST_SIZE: 0.2          # share of images held out for the final evaluation
+VALIDATION_SPLIT: 0.2   # share of the training images used for validation during training
+SEED: 42
