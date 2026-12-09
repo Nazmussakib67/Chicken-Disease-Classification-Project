@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chicken Disease Classification</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #1f2933; }
+    h1 { font-size: 1.5rem; margin-bottom: 4px; }
+    p.note { color: #52606d; margin-top: 0; }
+    .card { border: 1px solid #d9e2ec; border-radius: 8px; padding: 20px; margin-top: 20px; }
+    img#preview { max-width: 100%; max-height: 320px; display: none; margin-top: 12px; border-radius: 6px; }
+    button { padding: 8px 16px; border-radius: 6px; border: 1px solid #334e68; background: #334e68; color: #fff; cursor: pointer; }
+    button.secondary { background: #fff; color: #334e68; }
+    button:disabled { opacity: .5; cursor: default; }
+    #result { margin-top: 16px; font-size: 1.1rem; }
+  </style>
+</head>
+<body>
+  <h1>Chicken Disease Classification</h1>
+  <p class="note">Upload a photo of chicken droppings to classify it as Coccidiosis or Healthy. Research demo only, not a veterinary diagnosis.</p>
+
+  <div class="card">
+    <input type="file" id="file" accept="image/*">
+    <img id="preview" alt="Selected image">
+    <div style="margin-top:12px">
+      <button id="predict" disabled>Predict</button>
+      <button id="train" class="secondary">Retrain model</button>
+    </div>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("file");
+    const preview = document.getElementById("preview");
+    const predictBtn = document.getElementById("predict");
+    const trainBtn = document.getElementById("train");
+    const result = document.getElementById("result");
+    let base64Image = null;
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        preview.src = e.target.result;
+        preview.style.display = "block";
+        base64Image = e.target.result.split(",")[1];
+        predictBtn.disabled = false;
+        result.textContent = "";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    predictBtn.addEventListener("click", async () => {
+      result.textContent = "Predicting…";
+      try {
+        const res = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: base64Image })
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const [out] = await res.json();
+        result.textContent = `Prediction: ${out.image} (confidence ${(out.confidence * 100).toFixed(1)}%)`;
+      } catch (err) {
+        result.textContent = "Prediction failed: " + err.message;
+      }
+    });
+
+    trainBtn.addEventListener("click", async () => {
+      trainBtn.disabled = true;
+      result.textContent = "Training… this can take several minutes.";
+      try {
+        const res = await fetch("/train", { method: "POST" });
+        result.textContent = await res.text();
+      } catch (err) {
+        result.textContent = "Training failed: " + err.message;
+      } finally {
+        trainBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

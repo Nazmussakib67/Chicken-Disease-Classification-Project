@@ -164,3 +164,8 @@ cython_debug/
 
 
 artifacts/*
+# Project outputs
+artifacts/
+logs/
+inputImage.jpg
+/.dvc/cache
